@@ -54,7 +54,7 @@ RUN apt-get install
 RUN sudo apt-get install jsonnet
 
 # [Package] yq
-RUN go install github.com/mikefarah/yq/v4@latest
+RUN go install github.com/mikefarah/yq/v4@v4.43.1
 
 # [Package] yc 
 RUN curl -sSL https://storage.yandexcloud.net/yandexcloud-yc/install.sh | bash
