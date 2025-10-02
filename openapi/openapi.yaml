@@ -25,6 +25,92 @@ tags:
     description: Tasks
 
 paths:
+  /legal_entities:
+    post:
+      tags:
+        - federation
+      summary: Create a new legal entity
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  example: "DDLC"
+              required:
+                - name
+      responses:
+        201:
+          description: Created legal entity
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LegalEntityDTO"
+    get:
+      tags:
+        - federation
+      summary: Returns all legal entities
+      responses:
+        200:
+          description: List of legal entities
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LegalEntityDTO"
+
+  /legal_entities/{ID}:
+    patch:
+      tags:
+        - federation
+      summary: Update a legal entity
+      parameters:
+        - name: ID
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        description: Fields to update for legal entity
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+              properties:
+                name:
+                  type: string
+                  example: "New Name"
+      responses:
+        200:
+          description: Legal entity updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LegalEntityDTO"
+    delete:
+      tags:
+        - federation
+      summary: Delete a legal entity
+      parameters:
+        - name: ID
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        204:
+          description: Legal entity successfully deleted
+
+
   /about:
     get:
       tags:
@@ -3329,6 +3415,7 @@ paths:
                     format: uuid
 
 components:
+
   parameters:
     uuid:
       name: UUID
@@ -3400,6 +3487,36 @@ components:
           validate: "uuid"
 
   schemas:
+  
+    LegalEntityDTO:
+      type: object
+      required:
+        - uuid
+        - name
+        - created_at
+        - updated_at
+      properties:
+        uuid:
+          type: string
+          format: uuid
+          x-oapi-codegen-extra-tags:
+            validate: "uuid"
+        name:
+          type: string
+          x-oapi-codegen-extra-tags:
+            validate: "trim, name, min=1, max=255"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        deleted_at:
+          type: string
+          format: date-time
+          nullable: true
+
+
     NameRequest:
       type: object
       required:

@@ -101,6 +101,15 @@ type InviteCreateRequest struct {
 // InviteDTO defines model for InviteDTO.
 type InviteDTO = dto.InviteDTO
 
+// LegalEntityDTO defines model for LegalEntityDTO.
+type LegalEntityDTO struct {
+	CreatedAt time.Time          `json:"created_at"`
+	DeletedAt *time.Time         `json:"deleted_at"`
+	Name      string             `json:"name" validate:"trim, name, min=1, max=255"`
+	UpdatedAt time.Time          `json:"updated_at"`
+	Uuid      openapi_types.UUID `json:"uuid" validate:"uuid"`
+}
+
 // NameRequest defines model for NameRequest.
 type NameRequest struct {
 	Name string `json:"name" validate:"trim,name,min=0,max=100"`
@@ -305,6 +314,16 @@ type PostGroupUUIDUserJSONBody struct {
 	Uuid openapi_types.UUID `json:"uuid" validate:"uuid"`
 }
 
+// PostLegalEntitiesJSONBody defines parameters for PostLegalEntities.
+type PostLegalEntitiesJSONBody struct {
+	Name string `json:"name"`
+}
+
+// PatchLegalEntitiesIDJSONBody defines parameters for PatchLegalEntitiesID.
+type PatchLegalEntitiesIDJSONBody struct {
+	Name string `json:"name"`
+}
+
 // PostProjectUUIDCatalogJSONBody defines parameters for PostProjectUUIDCatalog.
 type PostProjectUUIDCatalogJSONBody struct {
 	CatalogName domain.ProjectCatalogType `json:"catalog_name" validate:"trim,required,eq=reasons|eq=reasons"`
@@ -404,6 +423,12 @@ type DeleteGroupUUIDUserJSONRequestBody DeleteGroupUUIDUserJSONBody
 
 // PostGroupUUIDUserJSONRequestBody defines body for PostGroupUUIDUser for application/json ContentType.
 type PostGroupUUIDUserJSONRequestBody PostGroupUUIDUserJSONBody
+
+// PostLegalEntitiesJSONRequestBody defines body for PostLegalEntities for application/json ContentType.
+type PostLegalEntitiesJSONRequestBody PostLegalEntitiesJSONBody
+
+// PatchLegalEntitiesIDJSONRequestBody defines body for PatchLegalEntitiesID for application/json ContentType.
+type PatchLegalEntitiesIDJSONRequestBody PatchLegalEntitiesIDJSONBody
 
 // PostPermissionsJSONRequestBody defines body for PostPermissions for application/json ContentType.
 type PostPermissionsJSONRequestBody = PermissionCreateRequest
@@ -575,6 +600,18 @@ type ServerInterface interface {
 
 	// (POST /group/{UUID}/user)
 	PostGroupUUIDUser(ctx echo.Context, uUID Uuid) error
+	// Returns all legal entities
+	// (GET /legal_entities)
+	GetLegalEntities(ctx echo.Context) error
+	// Create a new legal entity
+	// (POST /legal_entities)
+	PostLegalEntities(ctx echo.Context) error
+	// Delete a legal entity
+	// (DELETE /legal_entities/{ID})
+	DeleteLegalEntitiesID(ctx echo.Context, iD openapi_types.UUID) error
+	// Update a legal entity
+	// (PATCH /legal_entities/{ID})
+	PatchLegalEntitiesID(ctx echo.Context, iD openapi_types.UUID) error
 
 	// (POST /permissions)
 	PostPermissions(ctx echo.Context) error
@@ -1559,6 +1596,64 @@ func (w *ServerInterfaceWrapper) PostGroupUUIDUser(ctx echo.Context) error {
 	return err
 }
 
+// GetLegalEntities converts echo context to params.
+func (w *ServerInterfaceWrapper) GetLegalEntities(ctx echo.Context) error {
+	var err error
+
+	ctx.Set(BearerAuthScopes, []string{})
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.GetLegalEntities(ctx)
+	return err
+}
+
+// PostLegalEntities converts echo context to params.
+func (w *ServerInterfaceWrapper) PostLegalEntities(ctx echo.Context) error {
+	var err error
+
+	ctx.Set(BearerAuthScopes, []string{})
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.PostLegalEntities(ctx)
+	return err
+}
+
+// DeleteLegalEntitiesID converts echo context to params.
+func (w *ServerInterfaceWrapper) DeleteLegalEntitiesID(ctx echo.Context) error {
+	var err error
+	// ------------- Path parameter "ID" -------------
+	var iD openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithLocation("simple", false, "ID", runtime.ParamLocationPath, ctx.Param("ID"), &iD)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter ID: %s", err))
+	}
+
+	ctx.Set(BearerAuthScopes, []string{})
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.DeleteLegalEntitiesID(ctx, iD)
+	return err
+}
+
+// PatchLegalEntitiesID converts echo context to params.
+func (w *ServerInterfaceWrapper) PatchLegalEntitiesID(ctx echo.Context) error {
+	var err error
+	// ------------- Path parameter "ID" -------------
+	var iD openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithLocation("simple", false, "ID", runtime.ParamLocationPath, ctx.Param("ID"), &iD)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter ID: %s", err))
+	}
+
+	ctx.Set(BearerAuthScopes, []string{})
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.PatchLegalEntitiesID(ctx, iD)
+	return err
+}
+
 // PostPermissions converts echo context to params.
 func (w *ServerInterfaceWrapper) PostPermissions(ctx echo.Context) error {
 	var err error
@@ -2208,6 +2303,10 @@ func RegisterHandlersWithBaseURL(router EchoRouter, si ServerInterface, baseURL 
 	router.DELETE(baseURL+"/group/:UUID/user", wrapper.DeleteGroupUUIDUser)
 	router.GET(baseURL+"/group/:UUID/user", wrapper.GetGroupUUIDUser)
 	router.POST(baseURL+"/group/:UUID/user", wrapper.PostGroupUUIDUser)
+	router.GET(baseURL+"/legal_entities", wrapper.GetLegalEntities)
+	router.POST(baseURL+"/legal_entities", wrapper.PostLegalEntities)
+	router.DELETE(baseURL+"/legal_entities/:ID", wrapper.DeleteLegalEntitiesID)
+	router.PATCH(baseURL+"/legal_entities/:ID", wrapper.PatchLegalEntitiesID)
 	router.POST(baseURL+"/permissions", wrapper.PostPermissions)
 	router.DELETE(baseURL+"/permissions/:UUID", wrapper.DeletePermissionsUUID)
 	router.GET(baseURL+"/permissions/:UUID", wrapper.GetPermissionsUUID)
@@ -2982,6 +3081,73 @@ func (response PostGroupUUIDUser200Response) VisitPostGroupUUIDUserResponse(w ht
 	return nil
 }
 
+type GetLegalEntitiesRequestObject struct {
+}
+
+type GetLegalEntitiesResponseObject interface {
+	VisitGetLegalEntitiesResponse(w http.ResponseWriter) error
+}
+
+type GetLegalEntities200JSONResponse []LegalEntityDTO
+
+func (response GetLegalEntities200JSONResponse) VisitGetLegalEntitiesResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type PostLegalEntitiesRequestObject struct {
+	Body *PostLegalEntitiesJSONRequestBody
+}
+
+type PostLegalEntitiesResponseObject interface {
+	VisitPostLegalEntitiesResponse(w http.ResponseWriter) error
+}
+
+type PostLegalEntities201JSONResponse LegalEntityDTO
+
+func (response PostLegalEntities201JSONResponse) VisitPostLegalEntitiesResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type DeleteLegalEntitiesIDRequestObject struct {
+	ID openapi_types.UUID `json:"ID"`
+}
+
+type DeleteLegalEntitiesIDResponseObject interface {
+	VisitDeleteLegalEntitiesIDResponse(w http.ResponseWriter) error
+}
+
+type DeleteLegalEntitiesID204Response struct {
+}
+
+func (response DeleteLegalEntitiesID204Response) VisitDeleteLegalEntitiesIDResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type PatchLegalEntitiesIDRequestObject struct {
+	ID   openapi_types.UUID `json:"ID"`
+	Body *PatchLegalEntitiesIDJSONRequestBody
+}
+
+type PatchLegalEntitiesIDResponseObject interface {
+	VisitPatchLegalEntitiesIDResponse(w http.ResponseWriter) error
+}
+
+type PatchLegalEntitiesID200JSONResponse LegalEntityDTO
+
+func (response PatchLegalEntitiesID200JSONResponse) VisitPatchLegalEntitiesIDResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
 type PostPermissionsRequestObject struct {
 	Body *PostPermissionsJSONRequestBody
 }
@@ -3660,6 +3826,18 @@ type StrictServerInterface interface {
 
 	// (POST /group/{UUID}/user)
 	PostGroupUUIDUser(ctx context.Context, request PostGroupUUIDUserRequestObject) (PostGroupUUIDUserResponseObject, error)
+	// Returns all legal entities
+	// (GET /legal_entities)
+	GetLegalEntities(ctx context.Context, request GetLegalEntitiesRequestObject) (GetLegalEntitiesResponseObject, error)
+	// Create a new legal entity
+	// (POST /legal_entities)
+	PostLegalEntities(ctx context.Context, request PostLegalEntitiesRequestObject) (PostLegalEntitiesResponseObject, error)
+	// Delete a legal entity
+	// (DELETE /legal_entities/{ID})
+	DeleteLegalEntitiesID(ctx context.Context, request DeleteLegalEntitiesIDRequestObject) (DeleteLegalEntitiesIDResponseObject, error)
+	// Update a legal entity
+	// (PATCH /legal_entities/{ID})
+	PatchLegalEntitiesID(ctx context.Context, request PatchLegalEntitiesIDRequestObject) (PatchLegalEntitiesIDResponseObject, error)
 
 	// (POST /permissions)
 	PostPermissions(ctx context.Context, request PostPermissionsRequestObject) (PostPermissionsResponseObject, error)
@@ -4893,6 +5071,114 @@ func (sh *strictHandler) PostGroupUUIDUser(ctx echo.Context, uUID Uuid) error {
 		return err
 	} else if validResponse, ok := response.(PostGroupUUIDUserResponseObject); ok {
 		return validResponse.VisitPostGroupUUIDUserResponse(ctx.Response())
+	} else if response != nil {
+		return fmt.Errorf("unexpected response type: %T", response)
+	}
+	return nil
+}
+
+// GetLegalEntities operation middleware
+func (sh *strictHandler) GetLegalEntities(ctx echo.Context) error {
+	var request GetLegalEntitiesRequestObject
+
+	handler := func(ctx echo.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.GetLegalEntities(ctx.Request().Context(), request.(GetLegalEntitiesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetLegalEntities")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		return err
+	} else if validResponse, ok := response.(GetLegalEntitiesResponseObject); ok {
+		return validResponse.VisitGetLegalEntitiesResponse(ctx.Response())
+	} else if response != nil {
+		return fmt.Errorf("unexpected response type: %T", response)
+	}
+	return nil
+}
+
+// PostLegalEntities operation middleware
+func (sh *strictHandler) PostLegalEntities(ctx echo.Context) error {
+	var request PostLegalEntitiesRequestObject
+
+	var body PostLegalEntitiesJSONRequestBody
+	if err := ctx.Bind(&body); err != nil {
+		return err
+	}
+	request.Body = &body
+
+	handler := func(ctx echo.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.PostLegalEntities(ctx.Request().Context(), request.(PostLegalEntitiesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PostLegalEntities")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		return err
+	} else if validResponse, ok := response.(PostLegalEntitiesResponseObject); ok {
+		return validResponse.VisitPostLegalEntitiesResponse(ctx.Response())
+	} else if response != nil {
+		return fmt.Errorf("unexpected response type: %T", response)
+	}
+	return nil
+}
+
+// DeleteLegalEntitiesID operation middleware
+func (sh *strictHandler) DeleteLegalEntitiesID(ctx echo.Context, iD openapi_types.UUID) error {
+	var request DeleteLegalEntitiesIDRequestObject
+
+	request.ID = iD
+
+	handler := func(ctx echo.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteLegalEntitiesID(ctx.Request().Context(), request.(DeleteLegalEntitiesIDRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteLegalEntitiesID")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		return err
+	} else if validResponse, ok := response.(DeleteLegalEntitiesIDResponseObject); ok {
+		return validResponse.VisitDeleteLegalEntitiesIDResponse(ctx.Response())
+	} else if response != nil {
+		return fmt.Errorf("unexpected response type: %T", response)
+	}
+	return nil
+}
+
+// PatchLegalEntitiesID operation middleware
+func (sh *strictHandler) PatchLegalEntitiesID(ctx echo.Context, iD openapi_types.UUID) error {
+	var request PatchLegalEntitiesIDRequestObject
+
+	request.ID = iD
+
+	var body PatchLegalEntitiesIDJSONRequestBody
+	if err := ctx.Bind(&body); err != nil {
+		return err
+	}
+	request.Body = &body
+
+	handler := func(ctx echo.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.PatchLegalEntitiesID(ctx.Request().Context(), request.(PatchLegalEntitiesIDRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PatchLegalEntitiesID")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		return err
+	} else if validResponse, ok := response.(PatchLegalEntitiesIDResponseObject); ok {
+		return validResponse.VisitPatchLegalEntitiesIDResponse(ctx.Response())
 	} else if response != nil {
 		return fmt.Errorf("unexpected response type: %T", response)
 	}
