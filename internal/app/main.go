@@ -48,6 +48,7 @@ type App struct {
 	HealthService        *health.Service
 	FederationService    *federation.Service
 	LegalEntitiesService *legalentities.Service
+	BankAccountsService  *legalentities.Service
 	TaskService          *task.Service
 	CommentService       *comments.Service
 	DictionaryService    *dictionary.Service

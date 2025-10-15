@@ -203,6 +203,7 @@ func NewApp(name string, conf *configs.Configs, gdb *postgres.GDB, rds *redis.RD
 	w.CacheService = cacheService
 	w.FederationService = federationService
 	w.LegalEntitiesService = legalentitiesService
+	w.BankAccountsService = legalentitiesService
 	w.TaskService = taskService
 	w.CommentService = commentService
 	w.RemindersService = remindersService

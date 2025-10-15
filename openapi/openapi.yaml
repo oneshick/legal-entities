@@ -23,7 +23,7 @@ tags:
     description: project
   - name: task
     description: Tasks
-
+ 
 paths:
   /legal_entities:
     post:
@@ -110,6 +110,110 @@ paths:
         204:
           description: Legal entity successfully deleted
 
+  /legal_entities/{ID}/bank_account:
+    get:
+      tags:
+        - federation
+      summary: Get all bank accounts for a legal entity
+      parameters:
+        - name: ID
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        200:
+          description: List of bank account
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                   $ref: "#/components/schemas/BankAccountDTO"
+        404:
+          description: No bank accounts found for this legal entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      tags:
+        - federation
+      summary: Create a new bank account for a legal entity
+      parameters:
+        - name: ID
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BankAccountDTO"
+      responses:
+        201:
+          description: Created bank account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BankAccountDTO"
+  
+  /legal_entities/{ID}/bank_accounts/{accountID}:
+    patch:
+      tags:
+        - federation
+      summary: Update bank account by UUID
+      parameters:
+        - name: ID
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: accountID
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BankAccountDTO"
+      responses:
+        200:
+          description: Update bank account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BankAccountDTO"
+    
+    delete:
+      tags:
+        - federation
+      summary: Delete bank account by UUID
+      parameters:
+        - name: ID
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: accountID
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        204:
+          description: Bank account successfully deleted
 
   /about:
     get:
@@ -3488,6 +3592,12 @@ components:
 
   schemas:
   
+    ErrorResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          
     LegalEntityDTO:
       type: object
       required:
@@ -3515,7 +3625,47 @@ components:
           type: string
           format: date-time
           nullable: true
-
+    
+    BankAccountDTO:
+      type: object
+      properties:
+        uuid:
+          type: string
+          format: uuid
+        legal_entity_id:
+          type: string
+          format: uuid
+        bic:
+          type: string
+          example: "044525225"
+        bank_name:
+          type: string
+          example: "Сбербанк"
+        address:
+          type: string
+          example: "Москва, ул. Ленина, 10"
+        correspondent_account:
+          type: string
+          example: "30101810400000000225"
+        current_account:
+          type: string
+          example: "40702810900000012345"
+        currency:
+          type: string
+          example: "RUB"
+        comment:
+          type: string
+          example: "Основной расчетный счет"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        deleted_at:
+          type: string
+          format: date-time
+          nullable: true
 
     NameRequest:
       type: object

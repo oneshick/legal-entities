@@ -49,6 +49,22 @@ type AgentPatchRequest struct {
 	Name string `json:"name" validate:"trim,name,min=3,max=100"`
 }
 
+// BankAccountDTO defines model for BankAccountDTO.
+type BankAccountDTO struct {
+	Address              *string             `json:"address,omitempty"`
+	BankName             *string             `json:"bank_name,omitempty"`
+	Bic                  *string             `json:"bic,omitempty"`
+	Comment              *string             `json:"comment,omitempty"`
+	CorrespondentAccount *string             `json:"correspondent_account,omitempty"`
+	CreatedAt            *time.Time          `json:"created_at,omitempty"`
+	Currency             *string             `json:"currency,omitempty"`
+	CurrentAccount       *string             `json:"current_account,omitempty"`
+	DeletedAt            *time.Time          `json:"deleted_at"`
+	LegalEntityId        *openapi_types.UUID `json:"legal_entity_id,omitempty"`
+	UpdatedAt            *time.Time          `json:"updated_at,omitempty"`
+	Uuid                 *openapi_types.UUID `json:"uuid,omitempty"`
+}
+
 // CompanyAddUserRequest defines model for CompanyAddUserRequest.
 type CompanyAddUserRequest struct {
 	UserUuid openapi_types.UUID `json:"user_uuid" validate:"uuid"`
@@ -69,6 +85,11 @@ type CompanyPriorityCreateRequest struct {
 
 // CompanyPriorityDTO defines model for CompanyPriorityDTO.
 type CompanyPriorityDTO = dto.CompanyPriorityDTO
+
+// ErrorResponse defines model for ErrorResponse.
+type ErrorResponse struct {
+	Message *string `json:"message,omitempty"`
+}
 
 // FederationAddUserRequest defines model for FederationAddUserRequest.
 type FederationAddUserRequest struct {
@@ -430,6 +451,12 @@ type PostLegalEntitiesJSONRequestBody PostLegalEntitiesJSONBody
 // PatchLegalEntitiesIDJSONRequestBody defines body for PatchLegalEntitiesID for application/json ContentType.
 type PatchLegalEntitiesIDJSONRequestBody PatchLegalEntitiesIDJSONBody
 
+// PostLegalEntitiesIDBankAccountJSONRequestBody defines body for PostLegalEntitiesIDBankAccount for application/json ContentType.
+type PostLegalEntitiesIDBankAccountJSONRequestBody = BankAccountDTO
+
+// PatchLegalEntitiesIDBankAccountsAccountIDJSONRequestBody defines body for PatchLegalEntitiesIDBankAccountsAccountID for application/json ContentType.
+type PatchLegalEntitiesIDBankAccountsAccountIDJSONRequestBody = BankAccountDTO
+
 // PostPermissionsJSONRequestBody defines body for PostPermissions for application/json ContentType.
 type PostPermissionsJSONRequestBody = PermissionCreateRequest
 
@@ -612,6 +639,18 @@ type ServerInterface interface {
 	// Update a legal entity
 	// (PATCH /legal_entities/{ID})
 	PatchLegalEntitiesID(ctx echo.Context, iD openapi_types.UUID) error
+	// Get all bank accounts for a legal entity
+	// (GET /legal_entities/{ID}/bank_account)
+	GetLegalEntitiesIDBankAccount(ctx echo.Context, iD openapi_types.UUID) error
+	// Create a new bank account for a legal entity
+	// (POST /legal_entities/{ID}/bank_account)
+	PostLegalEntitiesIDBankAccount(ctx echo.Context, iD openapi_types.UUID) error
+	// Delete bank account by UUID
+	// (DELETE /legal_entities/{ID}/bank_accounts/{accountID})
+	DeleteLegalEntitiesIDBankAccountsAccountID(ctx echo.Context, iD openapi_types.UUID, accountID openapi_types.UUID) error
+	// Update bank account by UUID
+	// (PATCH /legal_entities/{ID}/bank_accounts/{accountID})
+	PatchLegalEntitiesIDBankAccountsAccountID(ctx echo.Context, iD openapi_types.UUID, accountID openapi_types.UUID) error
 
 	// (POST /permissions)
 	PostPermissions(ctx echo.Context) error
@@ -1654,6 +1693,94 @@ func (w *ServerInterfaceWrapper) PatchLegalEntitiesID(ctx echo.Context) error {
 	return err
 }
 
+// GetLegalEntitiesIDBankAccount converts echo context to params.
+func (w *ServerInterfaceWrapper) GetLegalEntitiesIDBankAccount(ctx echo.Context) error {
+	var err error
+	// ------------- Path parameter "ID" -------------
+	var iD openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithLocation("simple", false, "ID", runtime.ParamLocationPath, ctx.Param("ID"), &iD)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter ID: %s", err))
+	}
+
+	ctx.Set(BearerAuthScopes, []string{})
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.GetLegalEntitiesIDBankAccount(ctx, iD)
+	return err
+}
+
+// PostLegalEntitiesIDBankAccount converts echo context to params.
+func (w *ServerInterfaceWrapper) PostLegalEntitiesIDBankAccount(ctx echo.Context) error {
+	var err error
+	// ------------- Path parameter "ID" -------------
+	var iD openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithLocation("simple", false, "ID", runtime.ParamLocationPath, ctx.Param("ID"), &iD)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter ID: %s", err))
+	}
+
+	ctx.Set(BearerAuthScopes, []string{})
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.PostLegalEntitiesIDBankAccount(ctx, iD)
+	return err
+}
+
+// DeleteLegalEntitiesIDBankAccountsAccountID converts echo context to params.
+func (w *ServerInterfaceWrapper) DeleteLegalEntitiesIDBankAccountsAccountID(ctx echo.Context) error {
+	var err error
+	// ------------- Path parameter "ID" -------------
+	var iD openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithLocation("simple", false, "ID", runtime.ParamLocationPath, ctx.Param("ID"), &iD)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter ID: %s", err))
+	}
+
+	// ------------- Path parameter "accountID" -------------
+	var accountID openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithLocation("simple", false, "accountID", runtime.ParamLocationPath, ctx.Param("accountID"), &accountID)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter accountID: %s", err))
+	}
+
+	ctx.Set(BearerAuthScopes, []string{})
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.DeleteLegalEntitiesIDBankAccountsAccountID(ctx, iD, accountID)
+	return err
+}
+
+// PatchLegalEntitiesIDBankAccountsAccountID converts echo context to params.
+func (w *ServerInterfaceWrapper) PatchLegalEntitiesIDBankAccountsAccountID(ctx echo.Context) error {
+	var err error
+	// ------------- Path parameter "ID" -------------
+	var iD openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithLocation("simple", false, "ID", runtime.ParamLocationPath, ctx.Param("ID"), &iD)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter ID: %s", err))
+	}
+
+	// ------------- Path parameter "accountID" -------------
+	var accountID openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithLocation("simple", false, "accountID", runtime.ParamLocationPath, ctx.Param("accountID"), &accountID)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter accountID: %s", err))
+	}
+
+	ctx.Set(BearerAuthScopes, []string{})
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.PatchLegalEntitiesIDBankAccountsAccountID(ctx, iD, accountID)
+	return err
+}
+
 // PostPermissions converts echo context to params.
 func (w *ServerInterfaceWrapper) PostPermissions(ctx echo.Context) error {
 	var err error
@@ -2307,6 +2434,10 @@ func RegisterHandlersWithBaseURL(router EchoRouter, si ServerInterface, baseURL 
 	router.POST(baseURL+"/legal_entities", wrapper.PostLegalEntities)
 	router.DELETE(baseURL+"/legal_entities/:ID", wrapper.DeleteLegalEntitiesID)
 	router.PATCH(baseURL+"/legal_entities/:ID", wrapper.PatchLegalEntitiesID)
+	router.GET(baseURL+"/legal_entities/:ID/bank_account", wrapper.GetLegalEntitiesIDBankAccount)
+	router.POST(baseURL+"/legal_entities/:ID/bank_account", wrapper.PostLegalEntitiesIDBankAccount)
+	router.DELETE(baseURL+"/legal_entities/:ID/bank_accounts/:accountID", wrapper.DeleteLegalEntitiesIDBankAccountsAccountID)
+	router.PATCH(baseURL+"/legal_entities/:ID/bank_accounts/:accountID", wrapper.PatchLegalEntitiesIDBankAccountsAccountID)
 	router.POST(baseURL+"/permissions", wrapper.PostPermissions)
 	router.DELETE(baseURL+"/permissions/:UUID", wrapper.DeletePermissionsUUID)
 	router.GET(baseURL+"/permissions/:UUID", wrapper.GetPermissionsUUID)
@@ -3148,6 +3279,86 @@ func (response PatchLegalEntitiesID200JSONResponse) VisitPatchLegalEntitiesIDRes
 	return json.NewEncoder(w).Encode(response)
 }
 
+type GetLegalEntitiesIDBankAccountRequestObject struct {
+	ID openapi_types.UUID `json:"ID"`
+}
+
+type GetLegalEntitiesIDBankAccountResponseObject interface {
+	VisitGetLegalEntitiesIDBankAccountResponse(w http.ResponseWriter) error
+}
+
+type GetLegalEntitiesIDBankAccount200JSONResponse []BankAccountDTO
+
+func (response GetLegalEntitiesIDBankAccount200JSONResponse) VisitGetLegalEntitiesIDBankAccountResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type GetLegalEntitiesIDBankAccount404JSONResponse ErrorResponse
+
+func (response GetLegalEntitiesIDBankAccount404JSONResponse) VisitGetLegalEntitiesIDBankAccountResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type PostLegalEntitiesIDBankAccountRequestObject struct {
+	ID   openapi_types.UUID `json:"ID"`
+	Body *PostLegalEntitiesIDBankAccountJSONRequestBody
+}
+
+type PostLegalEntitiesIDBankAccountResponseObject interface {
+	VisitPostLegalEntitiesIDBankAccountResponse(w http.ResponseWriter) error
+}
+
+type PostLegalEntitiesIDBankAccount201JSONResponse BankAccountDTO
+
+func (response PostLegalEntitiesIDBankAccount201JSONResponse) VisitPostLegalEntitiesIDBankAccountResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type DeleteLegalEntitiesIDBankAccountsAccountIDRequestObject struct {
+	ID        openapi_types.UUID `json:"ID"`
+	AccountID openapi_types.UUID `json:"accountID"`
+}
+
+type DeleteLegalEntitiesIDBankAccountsAccountIDResponseObject interface {
+	VisitDeleteLegalEntitiesIDBankAccountsAccountIDResponse(w http.ResponseWriter) error
+}
+
+type DeleteLegalEntitiesIDBankAccountsAccountID204Response struct {
+}
+
+func (response DeleteLegalEntitiesIDBankAccountsAccountID204Response) VisitDeleteLegalEntitiesIDBankAccountsAccountIDResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type PatchLegalEntitiesIDBankAccountsAccountIDRequestObject struct {
+	ID        openapi_types.UUID `json:"ID"`
+	AccountID openapi_types.UUID `json:"accountID"`
+	Body      *PatchLegalEntitiesIDBankAccountsAccountIDJSONRequestBody
+}
+
+type PatchLegalEntitiesIDBankAccountsAccountIDResponseObject interface {
+	VisitPatchLegalEntitiesIDBankAccountsAccountIDResponse(w http.ResponseWriter) error
+}
+
+type PatchLegalEntitiesIDBankAccountsAccountID200JSONResponse BankAccountDTO
+
+func (response PatchLegalEntitiesIDBankAccountsAccountID200JSONResponse) VisitPatchLegalEntitiesIDBankAccountsAccountIDResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
 type PostPermissionsRequestObject struct {
 	Body *PostPermissionsJSONRequestBody
 }
@@ -3838,6 +4049,18 @@ type StrictServerInterface interface {
 	// Update a legal entity
 	// (PATCH /legal_entities/{ID})
 	PatchLegalEntitiesID(ctx context.Context, request PatchLegalEntitiesIDRequestObject) (PatchLegalEntitiesIDResponseObject, error)
+	// Get all bank accounts for a legal entity
+	// (GET /legal_entities/{ID}/bank_account)
+	GetLegalEntitiesIDBankAccount(ctx context.Context, request GetLegalEntitiesIDBankAccountRequestObject) (GetLegalEntitiesIDBankAccountResponseObject, error)
+	// Create a new bank account for a legal entity
+	// (POST /legal_entities/{ID}/bank_account)
+	PostLegalEntitiesIDBankAccount(ctx context.Context, request PostLegalEntitiesIDBankAccountRequestObject) (PostLegalEntitiesIDBankAccountResponseObject, error)
+	// Delete bank account by UUID
+	// (DELETE /legal_entities/{ID}/bank_accounts/{accountID})
+	DeleteLegalEntitiesIDBankAccountsAccountID(ctx context.Context, request DeleteLegalEntitiesIDBankAccountsAccountIDRequestObject) (DeleteLegalEntitiesIDBankAccountsAccountIDResponseObject, error)
+	// Update bank account by UUID
+	// (PATCH /legal_entities/{ID}/bank_accounts/{accountID})
+	PatchLegalEntitiesIDBankAccountsAccountID(ctx context.Context, request PatchLegalEntitiesIDBankAccountsAccountIDRequestObject) (PatchLegalEntitiesIDBankAccountsAccountIDResponseObject, error)
 
 	// (POST /permissions)
 	PostPermissions(ctx context.Context, request PostPermissionsRequestObject) (PostPermissionsResponseObject, error)
@@ -5179,6 +5402,120 @@ func (sh *strictHandler) PatchLegalEntitiesID(ctx echo.Context, iD openapi_types
 		return err
 	} else if validResponse, ok := response.(PatchLegalEntitiesIDResponseObject); ok {
 		return validResponse.VisitPatchLegalEntitiesIDResponse(ctx.Response())
+	} else if response != nil {
+		return fmt.Errorf("unexpected response type: %T", response)
+	}
+	return nil
+}
+
+// GetLegalEntitiesIDBankAccount operation middleware
+func (sh *strictHandler) GetLegalEntitiesIDBankAccount(ctx echo.Context, iD openapi_types.UUID) error {
+	var request GetLegalEntitiesIDBankAccountRequestObject
+
+	request.ID = iD
+
+	handler := func(ctx echo.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.GetLegalEntitiesIDBankAccount(ctx.Request().Context(), request.(GetLegalEntitiesIDBankAccountRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetLegalEntitiesIDBankAccount")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		return err
+	} else if validResponse, ok := response.(GetLegalEntitiesIDBankAccountResponseObject); ok {
+		return validResponse.VisitGetLegalEntitiesIDBankAccountResponse(ctx.Response())
+	} else if response != nil {
+		return fmt.Errorf("unexpected response type: %T", response)
+	}
+	return nil
+}
+
+// PostLegalEntitiesIDBankAccount operation middleware
+func (sh *strictHandler) PostLegalEntitiesIDBankAccount(ctx echo.Context, iD openapi_types.UUID) error {
+	var request PostLegalEntitiesIDBankAccountRequestObject
+
+	request.ID = iD
+
+	var body PostLegalEntitiesIDBankAccountJSONRequestBody
+	if err := ctx.Bind(&body); err != nil {
+		return err
+	}
+	request.Body = &body
+
+	handler := func(ctx echo.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.PostLegalEntitiesIDBankAccount(ctx.Request().Context(), request.(PostLegalEntitiesIDBankAccountRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PostLegalEntitiesIDBankAccount")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		return err
+	} else if validResponse, ok := response.(PostLegalEntitiesIDBankAccountResponseObject); ok {
+		return validResponse.VisitPostLegalEntitiesIDBankAccountResponse(ctx.Response())
+	} else if response != nil {
+		return fmt.Errorf("unexpected response type: %T", response)
+	}
+	return nil
+}
+
+// DeleteLegalEntitiesIDBankAccountsAccountID operation middleware
+func (sh *strictHandler) DeleteLegalEntitiesIDBankAccountsAccountID(ctx echo.Context, iD openapi_types.UUID, accountID openapi_types.UUID) error {
+	var request DeleteLegalEntitiesIDBankAccountsAccountIDRequestObject
+
+	request.ID = iD
+	request.AccountID = accountID
+
+	handler := func(ctx echo.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteLegalEntitiesIDBankAccountsAccountID(ctx.Request().Context(), request.(DeleteLegalEntitiesIDBankAccountsAccountIDRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteLegalEntitiesIDBankAccountsAccountID")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		return err
+	} else if validResponse, ok := response.(DeleteLegalEntitiesIDBankAccountsAccountIDResponseObject); ok {
+		return validResponse.VisitDeleteLegalEntitiesIDBankAccountsAccountIDResponse(ctx.Response())
+	} else if response != nil {
+		return fmt.Errorf("unexpected response type: %T", response)
+	}
+	return nil
+}
+
+// PatchLegalEntitiesIDBankAccountsAccountID operation middleware
+func (sh *strictHandler) PatchLegalEntitiesIDBankAccountsAccountID(ctx echo.Context, iD openapi_types.UUID, accountID openapi_types.UUID) error {
+	var request PatchLegalEntitiesIDBankAccountsAccountIDRequestObject
+
+	request.ID = iD
+	request.AccountID = accountID
+
+	var body PatchLegalEntitiesIDBankAccountsAccountIDJSONRequestBody
+	if err := ctx.Bind(&body); err != nil {
+		return err
+	}
+	request.Body = &body
+
+	handler := func(ctx echo.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.PatchLegalEntitiesIDBankAccountsAccountID(ctx.Request().Context(), request.(PatchLegalEntitiesIDBankAccountsAccountIDRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PatchLegalEntitiesIDBankAccountsAccountID")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		return err
+	} else if validResponse, ok := response.(PatchLegalEntitiesIDBankAccountsAccountIDResponseObject); ok {
+		return validResponse.VisitPatchLegalEntitiesIDBankAccountsAccountIDResponse(ctx.Response())
 	} else if response != nil {
 		return fmt.Errorf("unexpected response type: %T", response)
 	}
