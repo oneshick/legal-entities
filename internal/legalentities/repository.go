@@ -104,6 +104,33 @@ func (r *Repository) Delete(id uuid.UUID) error {
 
 // ========== Методы для банковских счетов ==========
 
+func (r *Repository) GetAllBankAccounts() ([]domain.BankAccount, error) {
+	var ormAccounts []BankAccount
+	err := r.gorm.DB.Where("deleted_at IS NULL").Find(&ormAccounts).Error
+	if err != nil {
+		return nil, err
+	}
+
+	accounts := make([]domain.BankAccount, len(ormAccounts))
+	for i, acc := range ormAccounts {
+		accounts[i] = domain.BankAccount{
+			UUID:                 acc.UUID,
+			LegalEntityID:        acc.LegalEntityID,
+			Bic:                  acc.Bic,
+			BankName:             acc.BankName,
+			Address:              acc.Address,
+			CorrespondentAccount: acc.CorrespondentAccount,
+			CurrentAccount:       acc.CurrentAccount,
+			Currency:             acc.Currency,
+			Comment:              acc.Comment,
+			CreatedAt:            acc.CreatedAt,
+			UpdatedAt:            acc.UpdatedAt,
+			DeletedAt:            acc.DeletedAt,
+		}
+	}
+	return accounts, nil
+}
+
 func (r *Repository) GetLegalEntityWithBankAccounts(id uuid.UUID) (*domain.LegalEntity, error) {
 	var ormEntity LegalEntity
 	err := r.gorm.DB.Preload("BankAccounts", "deleted_at IS NULL").First(&ormEntity, "uuid = ?", id).Error
@@ -207,32 +234,6 @@ func (r *Repository) UpdateBankAccount(account *domain.BankAccount) (*domain.Ban
 		CreatedAt:            updatedOrm.CreatedAt,
 		UpdatedAt:            updatedOrm.UpdatedAt,
 		DeletedAt:            updatedOrm.DeletedAt,
-	}, nil
-}
-
-func (r *Repository) GetBankAccountByID(accountID uuid.UUID) (*domain.BankAccount, error) {
-	var orm BankAccount
-	err := r.gorm.DB.Where("uuid = ? AND deleted_at IS NULL", accountID).First(&orm).Error
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, ErrNotFound
-		}
-		return nil, err
-	}
-
-	return &domain.BankAccount{
-		UUID:                 orm.UUID,
-		LegalEntityID:        orm.LegalEntityID,
-		Bic:                  orm.Bic,
-		BankName:             orm.BankName,
-		Address:              orm.Address,
-		CorrespondentAccount: orm.CorrespondentAccount,
-		CurrentAccount:       orm.CurrentAccount,
-		Currency:             orm.Currency,
-		Comment:              orm.Comment,
-		CreatedAt:            orm.CreatedAt,
-		UpdatedAt:            orm.UpdatedAt,
-		DeletedAt:            orm.DeletedAt,
 	}, nil
 }
 

@@ -36,12 +36,8 @@ func (s *Service) Delete(id uuid.UUID) error {
 }
 
 // ======== Методы для банковских счетов ========.
-func (s *Service) GetAllBankAccounts(legalEntityID uuid.UUID) ([]domain.BankAccount, error) {
-	entity, err := s.repo.GetLegalEntityWithBankAccounts(legalEntityID)
-	if err != nil {
-		return nil, err
-	}
-	return entity.BankAccounts, nil
+func (s *Service) GetAllBankAccounts() ([]domain.BankAccount, error) {
+	return s.repo.GetAllBankAccounts()
 }
 
 func (s *Service) CreateBankAccount(account *domain.BankAccount) (*domain.BankAccount, error) {
@@ -52,8 +48,12 @@ func (s *Service) UpdateBankAccount(account *domain.BankAccount) (*domain.BankAc
 	return s.repo.UpdateBankAccount(account)
 }
 
-func (s *Service) GetBankAccountByID(accountID uuid.UUID) (*domain.BankAccount, error) {
-	return s.repo.GetBankAccountByID(accountID)
+func (s *Service) GetBankAccountsByLegalEntityID(legalEntityID uuid.UUID) ([]domain.BankAccount, error) {
+	entity, err := s.repo.GetLegalEntityWithBankAccounts(legalEntityID)
+	if err != nil {
+		return nil, err
+	}
+	return entity.BankAccounts, nil
 }
 
 func (s *Service) DeleteBankAccount(accountID uuid.UUID) error {

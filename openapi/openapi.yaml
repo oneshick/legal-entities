@@ -110,29 +110,22 @@ paths:
         204:
           description: Legal entity successfully deleted
 
-  /legal_entities/{ID}/bank_account:
+  /bank_account:
     get:
       tags:
         - federation
-      summary: Get all bank accounts for a legal entity
-      parameters:
-        - name: ID
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      summary: Get all bank accounts
       responses:
         200:
-          description: List of bank account
+          description: List of bank accounts
           content:
             application/json:
               schema:
                 type: array
                 items:
-                   $ref: "#/components/schemas/BankAccountDTO"
+                  $ref: "#/components/schemas/BankAccountDTO"
         404:
-          description: No bank accounts found for this legal entity
+          description: No bank accounts found
           content:
             application/json:
               schema:
@@ -141,13 +134,6 @@ paths:
       tags:
         - federation
       summary: Create a new bank account for a legal entity
-      parameters:
-        - name: ID
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
       requestBody:
         required: true
         content:
@@ -161,19 +147,13 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/BankAccountDTO"
-  
-  /legal_entities/{ID}/bank_accounts/{accountID}:
+
+  /bank_accounts/{accountID}:
     patch:
       tags:
         - federation
       summary: Update bank account by UUID
       parameters:
-        - name: ID
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
         - name: accountID
           in: path
           required: true
@@ -188,23 +168,16 @@ paths:
               $ref: "#/components/schemas/BankAccountDTO"
       responses:
         200:
-          description: Update bank account
+          description: Updated bank account
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/BankAccountDTO"
-    
     delete:
       tags:
         - federation
       summary: Delete bank account by UUID
       parameters:
-        - name: ID
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
         - name: accountID
           in: path
           required: true
@@ -214,6 +187,36 @@ paths:
       responses:
         204:
           description: Bank account successfully deleted
+
+  /legal_entities/{ID}/bank_accounts:
+    get:
+      tags:
+        - federation
+      summary: Get all bank accounts for a specific legal entity
+      parameters:
+        - name: ID
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: UUID of the legal entity
+      responses:
+        200:
+          description: List of bank accounts for the given legal entity
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BankAccountDTO"
+        404:
+          description: No bank accounts found for this legal entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
 
   /about:
     get:

@@ -2,7 +2,6 @@ package web
 
 import (
 	"context"
-	"time"
 
 	"github.com/krisch/crm-backend/domain"
 	oapi "github.com/krisch/crm-backend/internal/web/ofederation"
@@ -88,25 +87,51 @@ func (a *Web) DeleteLegalEntitiesID(_ context.Context, request oapi.DeleteLegalE
 	return oapi.DeleteLegalEntitiesID204Response{}, nil
 }
 
-// ---------------- BANK ACCOUNTS ----------------
+// ---------------- BANK ACCOUNTS ----------------.
+func (a *Web) GetBankAccount(_ context.Context, _ oapi.GetBankAccountRequestObject) (oapi.GetBankAccountResponseObject, error) {
+	accs, err := a.app.BankAccountsService.GetAllBankAccounts()
+	if err != nil {
+		return nil, err
+	}
 
-func (a *Web) PostLegalEntitiesIDBankAccount(_ context.Context, request oapi.PostLegalEntitiesIDBankAccountRequestObject) (oapi.PostLegalEntitiesIDBankAccountResponseObject, error) {
+	dtos := make([]oapi.BankAccountDTO, len(accs))
+	for i := range accs {
+		acc := &accs[i]
+		dtos[i] = oapi.BankAccountDTO{
+			Uuid:                 &acc.UUID,
+			LegalEntityId:        &acc.LegalEntityID,
+			Bic:                  &acc.Bic,
+			BankName:             &acc.BankName,
+			Address:              &acc.Address,
+			CorrespondentAccount: &acc.CorrespondentAccount,
+			CurrentAccount:       &acc.CurrentAccount,
+			Currency:             &acc.Currency,
+			Comment:              &acc.Comment,
+			CreatedAt:            &acc.CreatedAt,
+			UpdatedAt:            &acc.UpdatedAt,
+			DeletedAt:            acc.DeletedAt,
+		}
+	}
+
+	return oapi.GetBankAccount200JSONResponse(dtos), nil
+}
+
+func (a *Web) PostBankAccount(_ context.Context, req oapi.PostBankAccountRequestObject) (oapi.PostBankAccountResponseObject, error) {
 	acc, err := domain.NewBankAccount(
-		*request.Body.Bic,
-		*request.Body.BankName,
-		*request.Body.Address,
-		*request.Body.Currency,
-		*request.Body.CurrentAccount,
-		*request.Body.CorrespondentAccount,
-		request.ID,
+		*req.Body.Bic,
+		*req.Body.BankName,
+		*req.Body.Address,
+		*req.Body.Currency,
+		*req.Body.CurrentAccount,
+		*req.Body.CorrespondentAccount,
+		*req.Body.LegalEntityId,
 	)
 	if err != nil {
 		return nil, err
 	}
 
-	acc.Comment = ""
-	if request.Body.Comment != nil {
-		acc.Comment = *request.Body.Comment
+	if req.Body.Comment != nil {
+		acc.Comment = *req.Body.Comment
 	}
 
 	createdAcc, err := a.app.BankAccountsService.CreateBankAccount(acc)
@@ -129,75 +154,20 @@ func (a *Web) PostLegalEntitiesIDBankAccount(_ context.Context, request oapi.Pos
 		DeletedAt:            createdAcc.DeletedAt,
 	}
 
-	return oapi.PostLegalEntitiesIDBankAccount201JSONResponse(dto), nil
+	return oapi.PostBankAccount201JSONResponse(dto), nil
 }
 
-func (a *Web) GetLegalEntitiesIDBankAccount(_ context.Context, request oapi.GetLegalEntitiesIDBankAccountRequestObject) (oapi.GetLegalEntitiesIDBankAccountResponseObject, error) {
-	accs, err := a.app.BankAccountsService.GetAllBankAccounts(request.ID)
-	if err != nil {
-		return nil, err
+func (a *Web) PatchBankAccountsAccountID(_ context.Context, req oapi.PatchBankAccountsAccountIDRequestObject) (oapi.PatchBankAccountsAccountIDResponseObject, error) {
+	acc := &domain.BankAccount{
+		UUID:                 req.AccountID,
+		Bic:                  *req.Body.Bic,
+		BankName:             *req.Body.BankName,
+		Address:              *req.Body.Address,
+		CorrespondentAccount: *req.Body.CorrespondentAccount,
+		CurrentAccount:       *req.Body.CurrentAccount,
+		Currency:             *req.Body.Currency,
+		Comment:              *req.Body.Comment,
 	}
-
-	if len(accs) == 0 {
-		msg := "No bank accounts found for this legal entity"
-		return oapi.GetLegalEntitiesIDBankAccount404JSONResponse(
-			oapi.ErrorResponse{
-				Message: &msg,
-			},
-		), nil
-	}
-
-	dtos := make([]oapi.BankAccountDTO, len(accs))
-	for i := range accs {
-		acc := &accs[i]
-		dtos[i] = oapi.BankAccountDTO{
-			Uuid:                 &acc.UUID,
-			LegalEntityId:        &acc.LegalEntityID,
-			Bic:                  &acc.Bic,
-			BankName:             &acc.BankName,
-			Address:              &acc.Address,
-			CorrespondentAccount: &acc.CorrespondentAccount,
-			CurrentAccount:       &acc.CurrentAccount,
-			Currency:             &acc.Currency,
-			Comment:              &acc.Comment,
-			CreatedAt:            &acc.CreatedAt,
-			UpdatedAt:            &acc.UpdatedAt,
-			DeletedAt:            acc.DeletedAt,
-		}
-	}
-
-	return oapi.GetLegalEntitiesIDBankAccount200JSONResponse(dtos), nil
-}
-
-func (a *Web) PatchLegalEntitiesIDBankAccountsAccountID(_ context.Context, request oapi.PatchLegalEntitiesIDBankAccountsAccountIDRequestObject) (oapi.PatchLegalEntitiesIDBankAccountsAccountIDResponseObject, error) {
-	acc, err := a.app.BankAccountsService.GetBankAccountByID(request.AccountID)
-	if err != nil {
-		return nil, err
-	}
-
-	if v := request.Body.Bic; v != nil {
-		acc.Bic = *v
-	}
-	if v := request.Body.BankName; v != nil {
-		acc.BankName = *v
-	}
-	if v := request.Body.Address; v != nil {
-		acc.Address = *v
-	}
-	if v := request.Body.CorrespondentAccount; v != nil {
-		acc.CorrespondentAccount = *v
-	}
-	if v := request.Body.CurrentAccount; v != nil {
-		acc.CurrentAccount = *v
-	}
-	if v := request.Body.Currency; v != nil {
-		acc.Currency = *v
-	}
-	if v := request.Body.Comment; v != nil {
-		acc.Comment = *v
-	}
-
-	acc.UpdatedAt = time.Now()
 
 	updatedAcc, err := a.app.BankAccountsService.UpdateBankAccount(acc)
 	if err != nil {
@@ -219,13 +189,41 @@ func (a *Web) PatchLegalEntitiesIDBankAccountsAccountID(_ context.Context, reque
 		DeletedAt:            updatedAcc.DeletedAt,
 	}
 
-	return oapi.PatchLegalEntitiesIDBankAccountsAccountID200JSONResponse(dto), nil
+	return oapi.PatchBankAccountsAccountID200JSONResponse(dto), nil
 }
 
-func (a *Web) DeleteLegalEntitiesIDBankAccountsAccountID(_ context.Context, req oapi.DeleteLegalEntitiesIDBankAccountsAccountIDRequestObject) (oapi.DeleteLegalEntitiesIDBankAccountsAccountIDResponseObject, error) {
+func (a *Web) DeleteBankAccountsAccountID(_ context.Context, req oapi.DeleteBankAccountsAccountIDRequestObject) (oapi.DeleteBankAccountsAccountIDResponseObject, error) {
 	if err := a.app.BankAccountsService.DeleteBankAccount(req.AccountID); err != nil {
 		return nil, err
 	}
 
-	return oapi.DeleteLegalEntitiesIDBankAccountsAccountID204Response{}, nil
+	return oapi.DeleteBankAccountsAccountID204Response{}, nil
+}
+
+func (a *Web) GetLegalEntitiesIDBankAccounts(_ context.Context, req oapi.GetLegalEntitiesIDBankAccountsRequestObject) (oapi.GetLegalEntitiesIDBankAccountsResponseObject, error) {
+	accs, err := a.app.BankAccountsService.GetBankAccountsByLegalEntityID(req.ID)
+	if err != nil {
+		return nil, err
+	}
+
+	dtos := make([]oapi.BankAccountDTO, len(accs))
+	for i := range accs {
+		acc := &accs[i]
+		dtos[i] = oapi.BankAccountDTO{
+			Uuid:                 &acc.UUID,
+			LegalEntityId:        &acc.LegalEntityID,
+			Bic:                  &acc.Bic,
+			BankName:             &acc.BankName,
+			Address:              &acc.Address,
+			CorrespondentAccount: &acc.CorrespondentAccount,
+			CurrentAccount:       &acc.CurrentAccount,
+			Currency:             &acc.Currency,
+			Comment:              &acc.Comment,
+			CreatedAt:            &acc.CreatedAt,
+			UpdatedAt:            &acc.UpdatedAt,
+			DeletedAt:            acc.DeletedAt,
+		}
+	}
+
+	return oapi.GetLegalEntitiesIDBankAccounts200JSONResponse(dtos), nil
 }
