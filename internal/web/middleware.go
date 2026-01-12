@@ -15,13 +15,35 @@ import (
 	omain "github.com/krisch/crm-backend/internal/web/omain"
 
 	echo "github.com/labstack/echo/v4"
+	"github.com/prometheus/client_golang/prometheus"
 	"github.com/sirupsen/logrus"
 )
 
 var (
 	ErrInvalidAuthHeader = errors.New("ошибка получения данных пользователя")
 	ErrUnauthorized      = errors.New("необходимо авторизоваться")
+
+	// --- Добавленные кастомные метрики ---.
+	legalEntitiesRequestsTotal = prometheus.NewCounter(
+		prometheus.CounterOpts{
+			Name: "legal_entities_requests_total",
+			Help: "Total number of requests to /legal-entities",
+		},
+	)
+
+	bankAccountsRequestsTotal = prometheus.NewCounter(
+		prometheus.CounterOpts{
+			Name: "bank_accounts_requests_total",
+			Help: "Total number of requests to /bank-accounts",
+		},
+	)
 )
+
+func init() {
+	// Регистрируем метрики в Prometheus
+	prometheus.MustRegister(legalEntitiesRequestsTotal)
+	prometheus.MustRegister(bankAccountsRequestsTotal)
+}
 
 type key int
 
@@ -31,8 +53,16 @@ const (
 
 func LogMiddleware(w *app.App) func(c echo.Context, reqBody, resBody []byte) {
 	return func(c echo.Context, reqBody, resBody []byte) {
-		t := helpers.NewTime()
+		// --- Инкрементируем счётчики запросов ---
+		path := c.Request().URL.Path
+		switch {
+		case strings.HasPrefix(path, "/legal-entities"):
+			legalEntitiesRequestsTotal.Inc()
+		case strings.HasPrefix(path, "/bank-accounts"):
+			bankAccountsRequestsTotal.Inc()
+		}
 
+		t := helpers.NewTime()
 		req := c.Request()
 		res := c.Response()
 
@@ -112,7 +142,7 @@ func ValidateStructMiddeware(f omain.StrictHandlerFunc, operationID string) omai
 func AuthMiddeware(a *app.App, operationIDs []string) func(f omain.StrictHandlerFunc, operationID string) omain.StrictHandlerFunc {
 	return func(f omain.StrictHandlerFunc, operationID string) omain.StrictHandlerFunc {
 		return func(ctx echo.Context, i interface{}) (interface{}, error) {
-			// check operationID route  in operationIDs
+			// check operationID route in operationIDs
 			if len(operationIDs) > 1 && !helpers.InArray(operationID, operationIDs) {
 				return f(ctx, i)
 			}

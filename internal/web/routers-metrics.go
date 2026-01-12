@@ -2,6 +2,7 @@ package web
 
 import (
 	"log"
+	"strings"
 
 	"github.com/labstack/echo-contrib/echoprometheus"
 	echo "github.com/labstack/echo/v4"
@@ -9,24 +10,53 @@ import (
 )
 
 func initMetricsRoutes(a *Web, e *echo.Echo) {
-	e.Use(echoprometheus.NewMiddleware(a.Options.APP_NAME))
-
-	customCounter := prometheus.NewCounter(
+	// Создаем и регистрируем кастомные метрики
+	legalEntitiesCounter := prometheus.NewCounter(
 		prometheus.CounterOpts{
-			Name: "custom_requests_total",
-			Help: "How many HTTP requests processed, partitioned by status code and HTTP method.",
+			Name: "legal_entities_requests_total",
+			Help: "Total number of requests to /legal-entities endpoints.",
 		},
 	)
 
-	if err := prometheus.Register(customCounter); err != nil {
-		log.Fatal(err)
-	}
-
-	e.Use(echoprometheus.NewMiddlewareWithConfig(echoprometheus.MiddlewareConfig{
-		AfterNext: func(c echo.Context, err error) {
-			customCounter.Inc()
+	bankAccountsCounter := prometheus.NewCounter(
+		prometheus.CounterOpts{
+			Name: "bank_accounts_requests_total",
+			Help: "Total number of requests to /bank-accounts endpoints.",
 		},
-	}))
+	)
 
-	e.GET("/metrics", echoprometheus.NewHandler()) // adds route to serve gathered metrics
+	// Регистрируем метрики
+	prometheus.Register(legalEntitiesCounter)
+	prometheus.Register(bankAccountsCounter)
+
+	// Кастомный middleware для инкрементации счетчиков
+	// Должен быть ДО стандартного prometheus middleware
+	e.Use(func(next echo.HandlerFunc) echo.HandlerFunc {
+		return func(c echo.Context) error {
+			// Выполняем хендлер
+			err := next(c)
+
+			// Собираем метрики
+			path := c.Request().URL.Path
+
+			if strings.Contains(strings.ToLower(path), "legal") {
+				legalEntitiesCounter.Inc()
+				log.Printf("[DEBUG] legal_entities++ : %s", path)
+			}
+			if strings.Contains(strings.ToLower(path), "bank") {
+				bankAccountsCounter.Inc()
+				log.Printf("[DEBUG] bank_accounts++ : %s", path)
+			}
+
+			return err
+		}
+	})
+
+	// Стандартный prometheus middleware (после кастомного)
+	e.Use(echoprometheus.NewMiddleware(a.Options.APP_NAME))
+
+	// Эндпоинт /metrics
+	e.GET("/metrics", echoprometheus.NewHandler())
+
+	log.Println("Metrics routes initialized")
 }
