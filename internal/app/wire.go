@@ -20,6 +20,7 @@ import (
 	"github.com/krisch/crm-backend/internal/health"
 	"github.com/krisch/crm-backend/internal/helpers"
 	"github.com/krisch/crm-backend/internal/jwt"
+	"github.com/krisch/crm-backend/internal/kafka"
 	"github.com/krisch/crm-backend/internal/legalentities"
 	"github.com/krisch/crm-backend/internal/logs"
 	"github.com/krisch/crm-backend/internal/notifications"
@@ -72,8 +73,9 @@ func InitApp(name string, creds postgres.Creds, metrics bool, rc redis.Creds) (*
 		federation.NewRepository,
 		federation.NewUserService,
 
+		// Legal entities с Kafka
 		legalentities.NewRepository,
-		legalentities.NewService,
+		provideLegalEntitiesService, // <-- НОВАЯ ФУНКЦИЯ
 
 		cache.NewRepository,
 		cache.New,
@@ -134,10 +136,24 @@ func InitApp(name string, creds postgres.Creds, metrics bool, rc redis.Creds) (*
 		catalogs.NewRepository,
 		catalogs.New,
 
+		provideKafkaBrokers,
+		kafka.NewLegalEntitySender,
+		kafka.NewBankAccountSender,
+
 		NewApp,
 	)
 
 	return &App{}, nil
+}
+
+// ДОБАВЬ ЭТИ ФУНКЦИИ ПРОВАЙДЕРЫ:
+
+func provideLegalEntitiesService(
+	repo *legalentities.Repository,
+	legalEntitySender *kafka.LegalEntitySender,
+	bankAccountSender *kafka.BankAccountSender,
+) *legalentities.Service {
+	return legalentities.NewService(repo, legalEntitySender, bankAccountSender)
 }
 
 func Configs() *configs.Configs {
@@ -215,4 +231,11 @@ func NewApp(name string, conf *configs.Configs, gdb *postgres.GDB, rds *redis.RD
 	w.PermissionsService = permissionsService
 
 	return w
+}
+
+func provideKafkaBrokers(conf *configs.Configs) []string {
+	if conf == nil {
+		return []string{"localhost:9092"}
+	}
+	return conf.KAFKA_BROKERS
 }

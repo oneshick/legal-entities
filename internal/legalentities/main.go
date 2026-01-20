@@ -1,21 +1,48 @@
 package legalentities
 
 import (
+	"time"
+
 	"github.com/google/uuid"
 	"github.com/krisch/crm-backend/domain"
+	"github.com/krisch/crm-backend/internal/kafka"
 )
 
 type Service struct {
-	repo *Repository
+	repo              *Repository
+	legalEntitySender *kafka.LegalEntitySender
+	bankAccountSender *kafka.BankAccountSender
 }
 
-func NewService(r *Repository) *Service {
-	return &Service{repo: r}
+func NewService(r *Repository, legalEntitySender *kafka.LegalEntitySender, bankAccountSender *kafka.BankAccountSender) *Service {
+	return &Service{
+		repo:              r,
+		legalEntitySender: legalEntitySender,
+		bankAccountSender: bankAccountSender,
+	}
 }
 
 // ======== Методы для юр. лиц ========.
 func (s *Service) Create(entity *domain.LegalEntity) (*domain.LegalEntity, error) {
-	return s.repo.Create(entity)
+	createdEntity, err := s.repo.Create(entity)
+	if err != nil {
+		return nil, err
+	}
+
+	if s.legalEntitySender != nil {
+		message := kafka.CreateMessage{
+			ID:        createdEntity.UUID.String(),
+			CreatedAt: time.Now(),
+		}
+
+		go func() {
+			if err := s.legalEntitySender.Send(message); err != nil {
+				println("Failed to send Kafka message:", err)
+			}
+		}()
+	}
+
+	return createdEntity, nil
 }
 
 func (s *Service) GetAll() ([]domain.LegalEntity, error) {
@@ -41,7 +68,24 @@ func (s *Service) GetAllBankAccounts() ([]domain.BankAccount, error) {
 }
 
 func (s *Service) CreateBankAccount(account *domain.BankAccount) (*domain.BankAccount, error) {
-	return s.repo.CreateBankAccount(account)
+	createdAccount, err := s.repo.CreateBankAccount(account)
+	if err != nil {
+		return nil, err
+	}
+
+	if s.bankAccountSender != nil {
+		message := kafka.CreateMessage{
+			ID:        createdAccount.UUID.String(),
+			CreatedAt: time.Now(),
+		}
+
+		go func() {
+			if err := s.bankAccountSender.Send(message); err != nil {
+				println("Failed to send Kafka message:", err)
+			}
+		}()
+	}
+	return createdAccount, nil
 }
 
 func (s *Service) UpdateBankAccount(account *domain.BankAccount) (*domain.BankAccount, error) {

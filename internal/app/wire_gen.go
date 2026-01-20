@@ -22,6 +22,7 @@ import (
 	"github.com/krisch/crm-backend/internal/health"
 	"github.com/krisch/crm-backend/internal/helpers"
 	"github.com/krisch/crm-backend/internal/jwt"
+	"github.com/krisch/crm-backend/internal/kafka"
 	"github.com/krisch/crm-backend/internal/legalentities"
 	"github.com/krisch/crm-backend/internal/logs"
 	"github.com/krisch/crm-backend/internal/notifications"
@@ -83,7 +84,16 @@ func InitApp(name string, creds postgres.Creds, metrics bool, rc redis.Creds) (*
 		return nil, err
 	}
 	legalentitiesRepository := legalentities.NewRepository(gdb)
-	legalentitiesService := legalentities.NewService(legalentitiesRepository)
+	v := provideKafkaBrokers(configsConfigs)
+	legalEntitySender, err := kafka.NewLegalEntitySender(v)
+	if err != nil {
+		return nil, err
+	}
+	bankAccountSender, err := kafka.NewBankAccountSender(v)
+	if err != nil {
+		return nil, err
+	}
+	legalentitiesService := provideLegalEntitiesService(legalentitiesRepository, legalEntitySender, bankAccountSender)
 	gatesRepository := gates.NewRepository(gdb, rds)
 	gatesService := gates.New(gatesRepository, dictionaryService)
 	companyRepository := company.NewRepository(gdb, rds, cacheService)
@@ -123,6 +133,14 @@ func s3PrivateConf(conf *configs.Configs) s3.ConfPrivate {
 		PublicURL:       conf.CDN_PRIVATE_URL,
 		BackendURL:      conf.URL_BACKEND,
 	}
+}
+
+func provideLegalEntitiesService(
+	repo *legalentities.Repository,
+	legalEntitySender *kafka.LegalEntitySender,
+	bankAccountSender *kafka.BankAccountSender,
+) *legalentities.Service {
+	return legalentities.NewService(repo, legalEntitySender, bankAccountSender)
 }
 
 func Configs() *configs.Configs {
@@ -198,4 +216,11 @@ func NewApp(name string, conf *configs.Configs, gdb *postgres.GDB, rds *redis.RD
 	w.PermissionsService = permissionsService
 
 	return w
+}
+
+func provideKafkaBrokers(conf *configs.Configs) []string {
+	if conf == nil {
+		return []string{"localhost:9092"}
+	}
+	return conf.KAFKA_BROKERS
 }
