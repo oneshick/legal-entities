@@ -73,9 +73,8 @@ func InitApp(name string, creds postgres.Creds, metrics bool, rc redis.Creds) (*
 		federation.NewRepository,
 		federation.NewUserService,
 
-		// Legal entities с Kafka
 		legalentities.NewRepository,
-		provideLegalEntitiesService, // <-- НОВАЯ ФУНКЦИЯ
+		provideLegalEntitiesService,
 
 		cache.NewRepository,
 		cache.New,
@@ -146,14 +145,13 @@ func InitApp(name string, creds postgres.Creds, metrics bool, rc redis.Creds) (*
 	return &App{}, nil
 }
 
-// ДОБАВЬ ЭТИ ФУНКЦИИ ПРОВАЙДЕРЫ:
-
 func provideLegalEntitiesService(
 	repo *legalentities.Repository,
+	cacheService *cache.Service,
 	legalEntitySender *kafka.LegalEntitySender,
 	bankAccountSender *kafka.BankAccountSender,
 ) *legalentities.Service {
-	return legalentities.NewService(repo, legalEntitySender, bankAccountSender)
+	return legalentities.NewService(repo, cacheService, legalEntitySender, bankAccountSender)
 }
 
 func Configs() *configs.Configs {

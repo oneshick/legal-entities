@@ -93,7 +93,7 @@ func InitApp(name string, creds postgres.Creds, metrics bool, rc redis.Creds) (*
 	if err != nil {
 		return nil, err
 	}
-	legalentitiesService := provideLegalEntitiesService(legalentitiesRepository, legalEntitySender, bankAccountSender)
+	legalentitiesService := provideLegalEntitiesService(legalentitiesRepository, cacheService, legalEntitySender, bankAccountSender)
 	gatesRepository := gates.NewRepository(gdb, rds)
 	gatesService := gates.New(gatesRepository, dictionaryService)
 	companyRepository := company.NewRepository(gdb, rds, cacheService)
@@ -137,10 +137,11 @@ func s3PrivateConf(conf *configs.Configs) s3.ConfPrivate {
 
 func provideLegalEntitiesService(
 	repo *legalentities.Repository,
+	cacheService *cache.Service,
 	legalEntitySender *kafka.LegalEntitySender,
 	bankAccountSender *kafka.BankAccountSender,
 ) *legalentities.Service {
-	return legalentities.NewService(repo, legalEntitySender, bankAccountSender)
+	return legalentities.NewService(repo, cacheService, legalEntitySender, bankAccountSender)
 }
 
 func Configs() *configs.Configs {

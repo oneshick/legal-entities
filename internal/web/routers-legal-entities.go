@@ -23,10 +23,10 @@ func InitOpenAPILegalEntitiesRouters(a *Web, e *echo.Echo) {
 
 // ---------------- LEGAL ENTITIES ----------------
 
-func (a *Web) PostLegalEntities(_ context.Context, request oapi.PostLegalEntitiesRequestObject) (oapi.PostLegalEntitiesResponseObject, error) {
+func (a *Web) PostLegalEntities(ctx context.Context, request oapi.PostLegalEntitiesRequestObject) (oapi.PostLegalEntitiesResponseObject, error) {
 	entity := domain.NewLegalEntity(request.Body.Name)
 
-	createdEntity, err := a.app.LegalEntitiesService.Create(entity)
+	createdEntity, err := a.app.LegalEntitiesService.Create(ctx, entity)
 	if err != nil {
 		return nil, err
 	}
@@ -42,8 +42,8 @@ func (a *Web) PostLegalEntities(_ context.Context, request oapi.PostLegalEntitie
 	return oapi.PostLegalEntities201JSONResponse(dto), nil
 }
 
-func (a *Web) GetLegalEntities(_ context.Context, _ oapi.GetLegalEntitiesRequestObject) (oapi.GetLegalEntitiesResponseObject, error) {
-	entities, err := a.app.LegalEntitiesService.GetAll()
+func (a *Web) GetLegalEntities(ctx context.Context, _ oapi.GetLegalEntitiesRequestObject) (oapi.GetLegalEntitiesResponseObject, error) {
+	entities, err := a.app.LegalEntitiesService.GetAll(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -62,8 +62,8 @@ func (a *Web) GetLegalEntities(_ context.Context, _ oapi.GetLegalEntitiesRequest
 	return oapi.GetLegalEntities200JSONResponse(dtos), nil
 }
 
-func (a *Web) PatchLegalEntitiesID(_ context.Context, request oapi.PatchLegalEntitiesIDRequestObject) (oapi.PatchLegalEntitiesIDResponseObject, error) {
-	updatedEntity, err := a.app.LegalEntitiesService.Update(request.ID, request.Body.Name)
+func (a *Web) PatchLegalEntitiesID(ctx context.Context, request oapi.PatchLegalEntitiesIDRequestObject) (oapi.PatchLegalEntitiesIDResponseObject, error) {
+	updatedEntity, err := a.app.LegalEntitiesService.Update(ctx, request.ID, request.Body.Name)
 	if err != nil {
 		return nil, err
 	}
@@ -79,8 +79,8 @@ func (a *Web) PatchLegalEntitiesID(_ context.Context, request oapi.PatchLegalEnt
 	return oapi.PatchLegalEntitiesID200JSONResponse(dto), nil
 }
 
-func (a *Web) DeleteLegalEntitiesID(_ context.Context, request oapi.DeleteLegalEntitiesIDRequestObject) (oapi.DeleteLegalEntitiesIDResponseObject, error) {
-	if err := a.app.LegalEntitiesService.Delete(request.ID); err != nil {
+func (a *Web) DeleteLegalEntitiesID(ctx context.Context, request oapi.DeleteLegalEntitiesIDRequestObject) (oapi.DeleteLegalEntitiesIDResponseObject, error) {
+	if err := a.app.LegalEntitiesService.Delete(ctx, request.ID); err != nil {
 		return nil, err
 	}
 
@@ -88,8 +88,8 @@ func (a *Web) DeleteLegalEntitiesID(_ context.Context, request oapi.DeleteLegalE
 }
 
 // ---------------- BANK ACCOUNTS ----------------.
-func (a *Web) GetBankAccount(_ context.Context, _ oapi.GetBankAccountRequestObject) (oapi.GetBankAccountResponseObject, error) {
-	accs, err := a.app.BankAccountsService.GetAllBankAccounts()
+func (a *Web) GetBankAccount(ctx context.Context, _ oapi.GetBankAccountRequestObject) (oapi.GetBankAccountResponseObject, error) {
+	accs, err := a.app.BankAccountsService.GetAllBankAccounts(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -116,7 +116,7 @@ func (a *Web) GetBankAccount(_ context.Context, _ oapi.GetBankAccountRequestObje
 	return oapi.GetBankAccount200JSONResponse(dtos), nil
 }
 
-func (a *Web) PostBankAccount(_ context.Context, req oapi.PostBankAccountRequestObject) (oapi.PostBankAccountResponseObject, error) {
+func (a *Web) PostBankAccount(ctx context.Context, req oapi.PostBankAccountRequestObject) (oapi.PostBankAccountResponseObject, error) {
 	acc, err := domain.NewBankAccount(
 		*req.Body.Bic,
 		*req.Body.BankName,
@@ -134,7 +134,7 @@ func (a *Web) PostBankAccount(_ context.Context, req oapi.PostBankAccountRequest
 		acc.Comment = *req.Body.Comment
 	}
 
-	createdAcc, err := a.app.BankAccountsService.CreateBankAccount(acc)
+	createdAcc, err := a.app.BankAccountsService.CreateBankAccount(ctx, acc)
 	if err != nil {
 		return nil, err
 	}
@@ -157,7 +157,7 @@ func (a *Web) PostBankAccount(_ context.Context, req oapi.PostBankAccountRequest
 	return oapi.PostBankAccount201JSONResponse(dto), nil
 }
 
-func (a *Web) PatchBankAccountsAccountID(_ context.Context, req oapi.PatchBankAccountsAccountIDRequestObject) (oapi.PatchBankAccountsAccountIDResponseObject, error) {
+func (a *Web) PatchBankAccountsAccountID(ctx context.Context, req oapi.PatchBankAccountsAccountIDRequestObject) (oapi.PatchBankAccountsAccountIDResponseObject, error) {
 	acc := &domain.BankAccount{
 		UUID:                 req.AccountID,
 		Bic:                  *req.Body.Bic,
@@ -169,7 +169,7 @@ func (a *Web) PatchBankAccountsAccountID(_ context.Context, req oapi.PatchBankAc
 		Comment:              *req.Body.Comment,
 	}
 
-	updatedAcc, err := a.app.BankAccountsService.UpdateBankAccount(acc)
+	updatedAcc, err := a.app.BankAccountsService.UpdateBankAccount(ctx, acc)
 	if err != nil {
 		return nil, err
 	}
@@ -192,16 +192,16 @@ func (a *Web) PatchBankAccountsAccountID(_ context.Context, req oapi.PatchBankAc
 	return oapi.PatchBankAccountsAccountID200JSONResponse(dto), nil
 }
 
-func (a *Web) DeleteBankAccountsAccountID(_ context.Context, req oapi.DeleteBankAccountsAccountIDRequestObject) (oapi.DeleteBankAccountsAccountIDResponseObject, error) {
-	if err := a.app.BankAccountsService.DeleteBankAccount(req.AccountID); err != nil {
+func (a *Web) DeleteBankAccountsAccountID(ctx context.Context, req oapi.DeleteBankAccountsAccountIDRequestObject) (oapi.DeleteBankAccountsAccountIDResponseObject, error) {
+	if err := a.app.BankAccountsService.DeleteBankAccount(ctx, req.AccountID); err != nil {
 		return nil, err
 	}
 
 	return oapi.DeleteBankAccountsAccountID204Response{}, nil
 }
 
-func (a *Web) GetLegalEntitiesIDBankAccounts(_ context.Context, req oapi.GetLegalEntitiesIDBankAccountsRequestObject) (oapi.GetLegalEntitiesIDBankAccountsResponseObject, error) {
-	accs, err := a.app.BankAccountsService.GetBankAccountsByLegalEntityID(req.ID)
+func (a *Web) GetLegalEntitiesIDBankAccounts(ctx context.Context, req oapi.GetLegalEntitiesIDBankAccountsRequestObject) (oapi.GetLegalEntitiesIDBankAccountsResponseObject, error) {
+	accs, err := a.app.BankAccountsService.GetBankAccountsByLegalEntityID(ctx, req.ID)
 	if err != nil {
 		return nil, err
 	}

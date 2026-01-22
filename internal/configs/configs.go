@@ -82,6 +82,9 @@ type Configs struct {
 	CACHE_TASKS           int `env:"CACHE_TASKS" envDefault:"15"`
 	CACHE_PRE_SIGNED_URLS int `env:"CACHE_PRE_SIGNED_URLS" envDefault:"15"`
 
+	CACHE_LEGAL_ENTITIES int `env:"CACHE_LEGAL_ENTITIES" envDefault:"300"`
+	CACHE_BANK_ACCOUNTS  int `env:"CACHE_BANK_ACCOUNTS" envDefault:"300"`
+
 	// HTTP
 	PORT int `env:"PORT" envDefault:"8080"`
 
